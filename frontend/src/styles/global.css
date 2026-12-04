@@ -251,3 +251,15 @@ h2 {
     max-height: 90dvh;
   }
 }
+
+/* 灌溉用水核销 */
+.water-panel { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; margin-bottom: 14px; }
+.water-panel h3 { margin: 0 0 10px; font-size: 15px; }
+.water-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-bottom: 10px; }
+.water-form .filter-item { flex: 1 1 150px; }
+.water-form input, .water-form select, .filter-bar select { width: 100%; border: 1px solid var(--border); border-radius: 6px; padding: 7px 8px; font-size: 13px; background: #fff; }
+.hint { color: var(--muted); font-size: 12px; margin: 0 0 10px; }
+.quota-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.quota-grid div { border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; }
+.quota-grid strong { font-size: 18px; }
+@media (max-width: 720px) { .quota-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

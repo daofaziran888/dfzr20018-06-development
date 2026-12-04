@@ -6,6 +6,14 @@
         <p class="page-desc">{{ meta.desc }}</p>
       </div>
       <div class="page-actions">
+        <RouterLink
+          v-if="meta.key === 'plot'"
+          class="btn primary"
+          data-testid="irrigation-arrangement-entry"
+          to="/irrigation_water"
+        >
+          灌溉安排
+        </RouterLink>
         <button class="btn primary" data-testid="open-create" type="button" @click="openCreate">
           登记{{ meta.entity }}
         </button>
@@ -50,6 +58,14 @@
           <td v-for="column in meta.fields" :key="column">{{ row[column] ?? '—' }}</td>
           <td>{{ row.status }}</td>
           <td class="row-actions">
+            <RouterLink
+              v-if="meta.key === 'plot'"
+              class="link"
+              :data-testid="`irrigation-arrangement-${row.id}`"
+              :to="{ path: '/irrigation_water', query: { plot: String(row['登记编号'] || row['地块编号'] || '') } }"
+            >
+              灌溉安排
+            </RouterLink>
             <button
               v-for="action in meta.actions"
               :key="action"
@@ -168,7 +184,13 @@ async function submitCreate() {
 async function runAction(action: string, row: EntryRow) {
   errorMessage.value = ''
   try {
-    const result = await applyAction(meta.key, Number(row.id), action)
+    const overrides: Record<string, string> = {}
+    if (meta.key === 'irrigation_arrangement' && action === '办理用水安排') {
+      const slip = window.prompt('输入本次安排依据的核销单号', '')
+      if (slip === null) return
+      overrides['关联核销单'] = slip.trim()
+    }
+    const result = await applyAction(meta.key, Number(row.id), action, overrides)
     if (!result.ok) throw new Error(result.message)
     await reload()
   } catch (error) {

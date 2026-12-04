@@ -29,6 +29,10 @@ _CROSS_REFS: dict[str, dict[str, str]] = {
     "shipment": {"关联订单": "purchase", "关联仓储批次": "warehouse"},
     "return_order": {"关联发运单": "shipment", "关联订单": "purchase"},
     "annual_output": {"关联采收批次": "harvest", "关联地块": "plot"},
+    "irrigation_reconcile": {"关联地块": "plot"},
+    "irrigation_quota": {"关联地块": "plot"},
+    "irrigation_request": {"关联地块": "plot"},
+    "irrigation_arrangement": {"关联地块": "plot"},
 }
 
 

@@ -15,6 +15,7 @@ from app.schemas import ActionPayload, ActionResult, EntryPayload, PageResult
 from app.services import service_for
 from app.store import store
 from app.chain import trace_full_chain, check_all_chains
+from app import water
 
 router = APIRouter(prefix="/api", tags=["业务资源"])
 
@@ -44,6 +45,40 @@ def list_entries(
     items, total = service.list_entries(
         filters=filters, keyword=keyword, status=status, page=page, size=size)
     return PageResult(items=items, total=total, page=page, size=size)
+
+
+@router.get("/irrigation/quota")
+def irrigation_quota(
+    plot: str = Query(..., description="地块登记编号，例如 PLOT-001"),
+    date: str | None = Query(default=None, description="额度日期 YYYY-MM-DD"),
+    plot_id: str | None = Query(default=None, alias="地块"),
+) -> dict[str, Any]:
+    """查询某地块某日的生效额度、已核实际用水和剩余额度。"""
+    plot = plot_id or plot
+    today = date or "2026-12-04"
+    return water.quota_view(plot, today)
+
+
+@router.get("/irrigation/slips")
+def irrigation_slips(
+    plot: str | None = Query(default=None),
+    date: str | None = Query(default=None),
+    slip: str | None = Query(default=None, description="核销单号"),
+) -> dict[str, Any]:
+    """查出核销单的批准额度和实际用水；已核销量不随额度更正回写。"""
+    rows = store.rows(water.RECONCILE_MODULE)
+    if slip:
+        rows = [row for row in rows if str(row.get("核销单号")) == slip]
+    if plot:
+        rows = [row for row in rows if str(row.get("关联地块")) == plot]
+    if date:
+        rows = [row for row in rows if str(row.get("核销日期")) == date]
+    return {"items": [water._slip_view(row) for row in rows], "total": len(rows)}
+
+
+@router.get("/irrigation/quota/{plot}/{date}")
+def irrigation_quota_path(plot: str, date: str) -> dict[str, Any]:
+    return water.quota_view(plot, date)
 
 
 @router.get("/{module}/export")
@@ -164,5 +199,6 @@ def create_entry(module: str, payload: EntryPayload) -> ActionResult:
 @router.post("/{module}/{entry_id}/actions", response_model=ActionResult)
 def run_action(module: str, entry_id: int, payload: ActionPayload) -> ActionResult:
     service = require_service(module)
-    entry, message = service.run_action(entry_id, payload.action.strip())
+    entry, message = service.run_action(
+        entry_id, payload.action.strip(), payload.values)
     return ActionResult(ok=entry is not None, message=message, entry=entry)

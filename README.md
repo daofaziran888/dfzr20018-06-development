@@ -11,6 +11,7 @@
 .
 ├── frontend/                 Vue 3 + Vite + TypeScript 前端
 │   ├── src/views/WorkbenchView.vue|tsx  全部模块共享工作台
+│   ├── src/views/IrrigationView.vue     灌溉安排入口（额度核销/申请/安排）
 │   ├── src/data/modules.ts              18个业务模块配置
 │   ├── src/api/              统一请求封装
 │   └── vite.config.ts        dev server 配置（open: false）
@@ -18,6 +19,7 @@
 │   ├── app/routers/resource.py  通用查询/导出/登记/动作接口
 │   ├── app/services/<key>.py    每个模块独立领域逻辑
 │   ├── app/services/base.py     共享服务骨架
+│   ├── app/water.py             灌溉用水额度核销领域逻辑
 │   └── app/store.py          内存数据仓库与示例数据
 ├── .gitignore
 └── docker-compose.yml
@@ -56,6 +58,10 @@ npm run dev
 | 农药施用 | `pesticide` | 施药记录 | 农药名称、稀释倍数、施用面积 |
 | 施肥管理 | `fertilizer` | 施肥记录 | 肥料名称、施用量、施用方式 |
 | 灌溉排涝 | `irrigation` | 灌溉记录 | 灌溉方式、用水量、灌溉时段 |
+| 灌溉用水核销 | `irrigation_reconcile` | 核销单 | 核销单号、批准额度、水表读数、实际用水、剩余额度 |
+| 地块日灌溉额度 | `irrigation_quota` | 日额度 | 地块、额度日期、日额度、版本号 |
+| 灌溉用水申请 | `irrigation_request` | 用水申请 | 申请单号、时段占位、排程结果 |
+| 灌溉用水安排 | `irrigation_arrangement` | 用水安排 | 安排单号、安排水量、执行状态、关联核销单 |
 | 生长观测 | `growth` | 观测记录 | 观测日期、株高厘米、叶片数 |
 | 采收记录 | `harvest` | 采收批次 | 采收日期、采收部位、鲜重公斤 |
 | 产地加工 | `processing` | 加工记录 | 加工方法、加工日期、成品名称 |
@@ -75,3 +81,21 @@ npm run dev
 - 各模块的校验和状态流转位于对应的服务文件中。
 - 列表接口统一返回 `{ items, total, page, size }`，动作接口统一返回 `{ ok, message }`。
 - 状态流转只允许在 `app/services` 里改，路由层不做业务判断。
+- 灌溉用水额度按“地块 + 日期”独立核算：额度更正只生成新版本，不改变已发核销单的批准额度快照；
+  跨午夜泵送按实际日期和实际地块拆成两段分别核销；补报读数只按增量扣水。
+
+## 灌溉用水核销
+
+地块台账每行提供“灌溉安排”入口（`/irrigation_water`），按以下顺序办理：
+
+1. 登记地块日额度（同日再次登记即为更正版本）。
+2. 签发核销单：按水表原读数、水表读数核出实际用水；跨午夜填首日/次日夜地块和午夜读数，两段分别落单。
+3. 回传实读：待回传单按读数控销；已核销单再补报只记差额，同一读数重复补报不再扣水。
+4. 提交用水申请：实读未回传时写入地块排程，标明“已占最后时段未授权用水”或“未占位须重新预约”；
+   实读核清且额度够时才转成可执行的用水安排。
+5. 用水安排开始执行前会再次校验当天地块上限和剩余额度，超限安排不得开始执行。
+
+相关查询接口：
+
+- `GET /api/irrigation/quota?plot=PLOT-001&date=2026-12-04`：当日生效额度、已核实际、剩余额度。
+- `GET /api/irrigation/slips?plot=PLOT-001&date=2026-12-04`：核销单的批准额度和实际用水。

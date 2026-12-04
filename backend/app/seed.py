@@ -382,4 +382,10 @@ SEED_ROWS: dict[str, list[dict[str, Any]]] = {
          "生效版本": "V1.0", "备注说明": "漳县2号地块当归产量预估",
          "关联采收批次": H3, "关联地块": P3},
     ],
+    # ⓳ 灌溉用水核销：地块日额度、核销单、用水申请和可执行安排，初始为空，
+    # 由灌溉排涝的地块入口按实际泵送/水表读数逐条办理。
+    "irrigation_quota": [],
+    "irrigation_reconcile": [],
+    "irrigation_request": [],
+    "irrigation_arrangement": [],
 }
